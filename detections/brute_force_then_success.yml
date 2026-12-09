@@ -1,0 +1,26 @@
+id: AUTH-001
+name: Brute Force Followed by Successful Login
+description: >
+  Ten or more failed logins for a user from one source in a 20-minute window,
+  followed by a success from the same source. Uses the CIM Authentication data model.
+author: Kiranmai Munnangi
+status: production
+severity: high
+risk_score: 60
+risk_object_field: user
+risk_object_type: user
+mitre_attack: [T1110, T1078]
+data_model: Authentication
+schedule: "*/15 * * * *"
+earliest: -20m@m
+latest: now
+search: |
+  | tstats summariesonly=true count from datamodel=Authentication.Authentication
+      where earliest=-20m@m latest=now
+      by Authentication.user Authentication.src Authentication.action _time span=1m
+  | rename "Authentication.*" as *
+  | stats sum(eval(if(action="failure",count,0))) as failures
+          sum(eval(if(action="success",count,0))) as successes
+          by user src
+  | where failures>=10 AND successes>=1
+false_positives: Users who mistype a recently changed password and then succeed.
