@@ -1,0 +1,20 @@
+id: WIN-002
+name: User Added to Local Administrators Group
+description: Windows Security event 4732 where the target group is Administrators.
+author: Kiranmai Munnangi
+status: production
+severity: medium
+risk_score: 40
+risk_object_field: dest
+risk_object_type: system
+mitre_attack: [T1098]
+data_model: Change
+schedule: "*/30 * * * *"
+earliest: -35m@m
+latest: now
+search: |
+  index=wineventlog sourcetype="XmlWinEventLog:Security" EventCode=4732
+      (Group_Name="Administrators" OR TargetUserName="Administrators")
+  | stats count min(_time) as firstTime max(_time) as lastTime
+          by dest, src_user, user
+false_positives: Approved change tickets for server builds; correlate with ServiceNow change records.
