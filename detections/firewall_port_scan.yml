@@ -1,0 +1,21 @@
+id: NET-003
+name: Horizontal Port Scan from External Source
+description: One external source contacting 25+ distinct internal hosts on the same port and being denied.
+author: Kiranmai Munnangi
+status: production
+severity: medium
+risk_score: 30
+risk_object_field: src
+risk_object_type: system
+mitre_attack: [T1046]
+data_model: Network_Traffic
+schedule: "*/10 * * * *"
+earliest: -15m@m
+latest: now
+search: |
+  | tstats summariesonly=true dc(All_Traffic.dest) as dest_count from datamodel=Network_Traffic.All_Traffic
+      where All_Traffic.action="blocked" earliest=-15m@m latest=now
+      by All_Traffic.src All_Traffic.dest_port
+  | rename "All_Traffic.*" as *
+  | where dest_count>=25 AND NOT cidrmatch("10.0.0.0/8", src)
+false_positives: Authorised vulnerability scanners; add them to an allow-list lookup.
