@@ -1,0 +1,23 @@
+id: END-004
+name: Encoded PowerShell Command Line
+description: Process creation with powershell using -enc / -EncodedCommand.
+author: Kiranmai Munnangi
+status: production
+severity: high
+risk_score: 50
+risk_object_field: dest
+risk_object_type: system
+mitre_attack: [T1059.001, T1027]
+data_model: Endpoint
+schedule: "*/5 * * * *"
+earliest: -10m@m
+latest: now
+search: |
+  | tstats summariesonly=true count min(_time) as firstTime max(_time) as lastTime
+      from datamodel=Endpoint.Processes
+      where Processes.process_name IN ("powershell.exe","pwsh.exe")
+        AND (Processes.process="* -enc*" OR Processes.process="*-EncodedCommand*")
+        earliest=-10m@m latest=now
+      by Processes.dest Processes.user Processes.process
+  | rename "Processes.*" as *
+false_positives: Some software deployment tools use encoded commands.
