@@ -1,0 +1,24 @@
+id: OPS-006
+name: Critical Data Source Stopped Reporting
+description: >
+  An index/sourcetype pair listed in the critical_sources lookup has not
+  sent events for longer than its allowed delay. Detects silent ingestion
+  failure, which also blinds every security detection that relies on it.
+author: Kiranmai Munnangi
+status: production
+severity: high
+risk_score: 20
+risk_object_field: sourcetype
+risk_object_type: other
+mitre_attack: [T1562.001]
+data_model: none
+schedule: "*/15 * * * *"
+earliest: -24h@h
+latest: now
+search: |
+  | tstats latest(_time) as lastTime where index=* earliest=-24h@h latest=now by index sourcetype
+  | lookup critical_sources index sourcetype OUTPUT max_delay_min
+  | where isnotnull(max_delay_min)
+  | eval delay_min=round((now()-lastTime)/60,0)
+  | where delay_min > max_delay_min
+false_positives: Planned maintenance windows on the source system.
