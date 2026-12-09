@@ -1,0 +1,21 @@
+id: AWS-005
+name: AWS CloudTrail Logging Stopped or Deleted
+description: StopLogging, DeleteTrail or UpdateTrail calls in CloudTrail.
+author: Kiranmai Munnangi
+status: production
+severity: critical
+risk_score: 80
+risk_object_field: user
+risk_object_type: user
+mitre_attack: [T1562.008]
+data_model: Change
+schedule: "*/5 * * * *"
+earliest: -10m@m
+latest: now
+search: |
+  index=aws sourcetype="aws:cloudtrail"
+      eventName IN ("StopLogging","DeleteTrail","UpdateTrail")
+  | stats count values(eventName) as actions min(_time) as firstTime
+          by userIdentity.arn, sourceIPAddress, awsRegion
+  | rename userIdentity.arn as user
+false_positives: Planned trail reconfiguration by the cloud platform team.
